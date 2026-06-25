@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 글로벌 축구 스코어 센터 & 라이브 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        /* Custom scrollbar for beautiful dashboard lists */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+        /* Pulse animation for live simulation indicator */
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.05); }
+        }
+        .live-pulse-badge {
+            animation: livePulse 1.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header Banner -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🌍</span>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-emerald-400">GLOBAL SOCCER SCORE CENTER</h1>
+                    <p class="text-xs text-slate-400">실시간 경기 가상 시뮬레이션 및 국가별 리그 순위 연동 시스템</p>
+                </div>
+            </div>
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="openModal('resetModal')" class="px-3 py-1.5 bg-rose-950/50 hover:bg-rose-900/50 text-xs font-semibold rounded-lg text-rose-400 flex items-center gap-1 transition">
+                    🔄 데이터 초기화
+                </button>
+                <button onclick="openModal('countryModal')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg text-emerald-400 flex items-center gap-1 transition">
+                    ➕ 국가 추가
+                </button>
+                <button onclick="openModal('leagueModal')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg text-emerald-400 flex items-center gap-1 transition">
+                    ➕ 리그 추가
+                </button>
+                <button onclick="openModal('teamModal')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg text-emerald-400 flex items-center gap-1 transition">
+                    ➕ 팀 추가
+                </button>
+                <button onclick="openModal('matchModal')" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold rounded-lg text-white flex items-center gap-1 shadow-lg shadow-emerald-900/30 transition">
+                    ⚽ 경기 등록
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Left Sidebar: Country & League Selector -->
+        <aside class="lg:col-span-1 space-y-6">
+            <!-- Country Picker -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3 flex justify-between items-center">
+                    <span>🏳️‍🌈 대륙 & 국가</span>
+                </h2>
+                <div id="countryList" class="space-y-1 max-h-[220px] overflow-y-auto pr-1">
+                    <!-- Dynamic Country Items -->
+                </div>
+            </div>
+
+            <!-- League Picker -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-sm">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                    🏆 리그 / 토너먼트
+                </h2>
+                <div id="leagueList" class="space-y-1 max-h-[220px] overflow-y-auto pr-1">
+                    <!-- Dynamic League Items -->
+                </div>
+            </div>
+
+            <!-- Simulation Info Help Box -->
+            <div class="bg-gradient-to-br from-emerald-950/40 to-slate-900/80 border border-emerald-900/40 rounded-xl p-4">
+                <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <span>⚡ NEW</span> 가상 라이브 시뮬레이터
+                </h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    <strong>[경기 일정 및 결과]</strong> 탭에서 예정된 경기 옆의 <span class="text-emerald-400 font-bold">⚡ 시뮬레이션</span>을 클릭해 보세요! 실제 경기 시간을 가속하여 90분간 펼쳐지는 역동적인 텍스트 라이브 중계와 함께 결과를 예측하고 순위표에 반영할 수 있습니다.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Right Content: Standings, Matches & Analytics -->
+        <section class="lg:col-span-3 space-y-6">
+            
+            <!-- Active League Header Banner -->
+            <div class="bg-gradient-to-r from-emerald-950 to-slate-900 border border-emerald-900/40 rounded-xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="flex items-center gap-2 text-xs text-emerald-400 font-semibold mb-1">
+                        <span id="headerCountryFlag"></span> <span id="headerCountryName">국가 선택</span>
+                    </div>
+                    <h2 id="headerLeagueName" class="text-2xl font-bold text-white">리그를 선택하세요</h2>
+                </div>
+                <div class="flex gap-2">
+                    <span id="leagueTeamCount" class="px-3 py-1 bg-slate-800/80 text-xs rounded-full border border-slate-700 text-slate-300">팀 0개</span>
+                    <span id="leagueMatchCount" class="px-3 py-1 bg-slate-800/80 text-xs rounded-full border border-slate-700 text-slate-300">경기 0개</span>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="flex border-b border-slate-800">
+                <button onclick="switchTab('standings')" id="tab-standings" class="px-5 py-3 border-b-2 border-emerald-500 text-emerald-400 font-semibold text-sm transition">
+                    📈 순위표
+                </button>
+                <button onclick="switchTab('matches')" id="tab-matches" class="px-5 py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold text-sm transition">
+                    📅 경기 일정 및 결과
+                </button>
+                <button onclick="switchTab('teams')" id="tab-teams" class="px-5 py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold text-sm transition">
+                    🛡️ 참가 팀 목록
+                </button>
+            </div>
+
+            <!-- Tab: Standings -->
+            <div id="content-standings" class="tab-content">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800/50 text-slate-400 text-xs font-semibold uppercase border-b border-slate-800">
+                                    <th class="py-3 px-4 text-center w-12">순위</th>
+                                    <th class="py-3 px-4">팀명</th>
+                                    <th class="py-3 px-4 text-center w-16">경기</th>
+                                    <th class="py-3 px-4 text-center w-16 text-emerald-400 font-bold">승점</th>
+                                    <th class="py-3 px-4 text-center w-12">승</th>
+                                    <th class="py-3 px-4 text-center w-12">무</th>
+                                    <th class="py-3 px-4 text-center w-12">패</th>
+                                    <th class="py-3 px-4 text-center w-16">득</th>
+                                    <th class="py-3 px-4 text-center w-16">실</th>
+                                    <th class="py-3 px-4 text-center w-16">득실차</th>
+                                </tr>
+                            </thead>
+                            <tbody id="standingTableBody" class="divide-y divide-slate-800/60 text-sm">
+                                <!-- Dynamic Standing Data -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Matches -->
+            <div id="content-matches" class="tab-content hidden space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <h3 class="text-sm font-semibold text-slate-400">등록된 경기 리스트</h3>
+                    <div class="flex gap-2">
+                        <button onclick="filterMatches('ALL')" class="match-filter-btn px-3 py-1 bg-slate-850 text-xs rounded-lg text-emerald-400 font-semibold border border-slate-800">전체</button>
+                        <button onclick="filterMatches('FT')" class="match-filter-btn px-3 py-1 bg-slate-900 text-slate-400 text-xs rounded-lg hover:bg-slate-850 border border-slate-800/50">종료됨</button>
+                        <button onclick="filterMatches('SCH')" class="match-filter-btn px-3 py-1 bg-slate-900 text-slate-400 text-xs rounded-lg hover:bg-slate-850 border border-slate-800/50">예정됨</button>
+                    </div>
+                </div>
+                <div id="matchesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Matches grid dynamic load -->
+                </div>
+            </div>
+
+            <!-- Tab: Teams -->
+            <div id="content-teams" class="tab-content hidden">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-slate-400">참가 팀 명단</h3>
+                        <span class="text-xs text-slate-500">마우스 오버 시 삭제 아이콘 활성화</span>
+                    </div>
+                    <div id="teamGridContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        <!-- Teams dynamic grid -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- LIVE SIMULATION MODAL -->
+    <div id="simulationModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl w-full max-w-xl p-6 relative shadow-2xl shadow-emerald-950/20">
+            
+            <!-- Simulator Header -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="live-pulse-badge flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                    <span class="text-xs uppercase font-bold tracking-wider text-emerald-400 font-mono">가상 라이브 시뮬레이션 중...</span>
+                </div>
+                <div id="simTimer" class="text-xl font-mono font-bold text-slate-300">00'</div>
+            </div>
+
+            <!-- Scoreboard Area -->
+            <div class="bg-slate-950/80 rounded-xl p-6 border border-slate-800/60 mb-4 flex justify-between items-center">
+                <!-- Home Team -->
+                <div class="flex flex-col items-center w-1/3 text-center">
+                    <span id="simHomeLogo" class="text-4xl mb-2"></span>
+                    <span id="simHomeName" class="text-sm font-bold text-slate-100 truncate max-w-full"></span>
+                </div>
+                <!-- Realtime Live Score -->
+                <div class="w-1/3 text-center">
+                    <div id="simScore" class="text-4xl font-black font-mono tracking-widest text-white">0 : 0</div>
+                    <div class="w-full bg-slate-800 rounded-full h-1 mt-3 overflow-hidden">
+                        <div id="simProgressBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Away Team -->
+                <div class="flex flex-col items-center w-1/3 text-center">
+                    <span id="simAwayLogo" class="text-4xl mb-2"></span>
+                    <span id="simAwayName" class="text-sm font-bold text-slate-100 truncate max-w-full"></span>
+                </div>
+            </div>
+
+            <!-- Text Commentary Feed -->
+            <div class="bg-slate-950 rounded-lg p-4 h-48 overflow-y-auto font-mono text-xs text-slate-300 space-y-2 border border-slate-800" id="simCommentaryFeed">
+                <!-- Dynamic text logs -->
+            </div>
+
+            <!-- Action buttons in modal footer -->
+            <div class="flex justify-end gap-2 mt-4" id="simModalFooter">
+                <span class="text-xs text-slate-500 self-center mr-auto">속도 가속 모드(약 7초 소요)</span>
+                <button id="simCloseBtn" onclick="closeModal('simulationModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg hidden">닫기</button>
+                <button id="simApplyBtn" onclick="applySimulationResult()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold rounded-lg text-white hidden shadow-lg shadow-emerald-900/30">
+                    🏆 결과 저장 및 순위표 적용
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: Country Add -->
+    <div id="countryModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md p-6 relative">
+            <h3 class="text-lg font-bold mb-4 text-emerald-400">🏳️‍🌈 새로운 국가 등록</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">국가 이름</label>
+                    <input type="text" id="newCountryName" placeholder="예: 이탈리아" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">국기 이모지 (Emoji)</label>
+                    <input type="text" id="newCountryFlag" placeholder="예: 🇮🇹" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="closeModal('countryModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg">취소</button>
+                <button onclick="submitCountry()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg text-white">추가하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: League Add -->
+    <div id="leagueModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md p-6 relative">
+            <h3 class="text-lg font-bold mb-4 text-emerald-400">🏆 리그 / 토너먼트 대회 등록</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">대상 국가 선택</label>
+                    <select id="leagueCountrySelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <!-- Dynamic options -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">대회/리그명</label>
+                    <input type="text" id="newLeagueName" placeholder="예: 세리에 A" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="closeModal('leagueModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg">취소</button>
+                <button onclick="submitLeague()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg text-white">추가하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Team Add -->
+    <div id="teamModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md p-6 relative">
+            <h3 class="text-lg font-bold mb-4 text-emerald-400">🛡️ 축구 클럽(팀) 등록</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">소속 대회/리그 선택</label>
+                    <select id="teamLeagueSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <!-- Dynamic options -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">팀 이름</label>
+                    <input type="text" id="newTeamName" placeholder="예: 유벤투스" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 font-semibold">팀 엠블럼 이모지 / 아이콘</label>
+                    <input type="text" id="newTeamLogo" placeholder="예: ⚫⚪ 또는 🦓" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="closeModal('teamModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg">취소</button>
+                <button onclick="submitTeam()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg text-white">추가하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Match Add / Score Board -->
+    <div id="matchModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-lg p-6 relative">
+            <h3 class="text-lg font-bold mb-4 text-emerald-400">⚽ 경기 정보 등록</h3>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">대상 리그</label>
+                        <select id="matchLeagueSelect" onchange="loadMatchTeams()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <!-- Dynamic options -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">경기 상태</label>
+                        <select id="matchStatusSelect" onchange="toggleScoreInputs()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="FT">경기 종료 (정식 결과)</option>
+                            <option value="SCH">경기 예정 (시뮬레이터 연동)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Match Score Inputs -->
+                <div class="grid grid-cols-3 items-center gap-2 py-2">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">홈 팀 선택</label>
+                        <select id="matchHomeTeamSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </select>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-xs text-slate-500 font-bold mb-1">SCORE</span>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="matchHomeScore" min="0" value="0" class="w-12 bg-slate-850 border border-slate-700 rounded-lg py-1.5 text-center text-sm font-bold text-emerald-400">
+                            <span class="text-slate-500">:</span>
+                            <input type="number" id="matchAwayScore" min="0" value="0" class="w-12 bg-slate-850 border border-slate-700 rounded-lg py-1.5 text-center text-sm font-bold text-emerald-400">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">원정 팀 선택</label>
+                        <select id="matchAwayTeamSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Match Schedule Metadata -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">경기 날짜</label>
+                        <input type="date" id="matchDate" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 font-semibold">라운드/매치 태그</label>
+                        <input type="text" id="matchRound" placeholder="예: 3라운드" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="closeModal('matchModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg">취소</button>
+                <button onclick="submitMatch()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg text-white">경기 등록</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: Reset Data Confirm Modal -->
+    <div id="resetModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md p-6 relative">
+            <h3 class="text-lg font-bold mb-2 text-rose-400">🚨 데이터 초기화 경고</h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-6">
+                데이터를 초기화하면 전 세계 12개 정식 K리그 구단을 비롯한 가상 매치업 데이터가 다시 로드되지만, 사용자가 개인적으로 생성한 국가/리그 정보 및 시뮬레이션 결과는 완전히 삭제됩니다. 계속하시겠습니까?
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('resetModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg">취소</button>
+                <button onclick="confirmReset()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-xs font-semibold rounded-lg text-white">초기화 진행</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Notification/Toast Overlay -->
+    <div id="toastMessage" class="fixed bottom-6 right-6 px-4 py-3 bg-emerald-600 border border-emerald-500 text-white font-medium rounded-xl text-xs shadow-2xl transition duration-300 opacity-0 transform translate-y-2 pointer-events-none z-50 flex items-center gap-2">
+        <span id="toastIcon">✨</span> <span id="toastText">성공적으로 저장되었습니다!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-6 text-center text-slate-600 text-xs">
+        <p>© 2026 GLOBAL SOCCER SCORE CENTER. All rights reserved.</p>
+        <p class="mt-1">가상 라이브 시뮬레이션을 품은 혁신적인 다국가 축구 통합 플랫폼</p>
+    </footer>
+
+    <script>
+        // --- 1. Global Application State & Seed Data ---
+        let state = {
+            countries: [
+                { id: 'kr', name: '대한민국', flag: '🇰🇷' },
+                { id: 'en', name: '잉글랜드', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
+                { id: 'es', name: '스페인', flag: '🇪🇸' },
+                { id: 'de', name: '독일', flag: '🇩🇪' },
+                { id: 'it', name: '이탈리아', flag: '🇮🇹' },
+                { id: 'fr', name: '프랑스', flag: '🇫🇷' },
+                { id: 'jp', name: '일본', flag: '🇯🇵' },
+                { id: 'us', name: '미국', flag: '🇺🇸' },
+                { id: 'eu', name: '유럽(UEFA)', flag: '🇪🇺' },
+                { id: 'nl', name: '네덜란드', flag: '🇳🇱' },
+                { id: 'sa', name: '사우디아라비아', flag: '🇸🇦' },
+                { id: 'br', name: '브라질', flag: '🇧🇷' }
+            ],
+            leagues: [
+                { id: 'k1', countryId: 'kr', name: 'K리그 1' },
+                { id: 'epl', countryId: 'en', name: '프리미어리그 (EPL)' },
+                { id: 'laliga', countryId: 'es', name: '라리가 (La Liga)' },
+                { id: 'bundesliga', countryId: 'de', name: '분데스리가' },
+                { id: 'seriea', countryId: 'it', name: '세리에 A' },
+                { id: 'ligue1', countryId: 'fr', name: '리그 앙 (Ligue 1)' },
+                { id: 'j1', countryId: 'jp', name: 'J1리그' },
+                { id: 'mls', countryId: 'us', name: '메이저리그 사커 (MLS)' },
+                { id: 'ucl', countryId: 'eu', name: 'UEFA 챔피언스리그' },
+                { id: 'eredivisie', countryId: 'nl', name: '에레디비시 (Eredivisie)' },
+                { id: 'saudi', countryId: 'sa', name: '사우디 프로리그' },
+                { id: 'brasileirao', countryId: 'br', name: '캄페오나투 브라질레이루' }
+            ],
+            teams: [
+                // K1 Teams (Full 12 Teams)
+                { id: 't-ulsan', leagueId: 'k1', name: '울산 HD FC', logo: '🐯' },
+                { id: 't-pohang', leagueId: 'k1', name: '포항 스틸러스', logo: '🐉' },
+                { id: 't-seoul', leagueId: 'k1', name: 'FC 서울', logo: '🔴' },
+                { id: 't-jeonbuk', leagueId: 'k1', name: '전북 현대 모터스', logo: '🟢' },
+                { id: 't-gwangju', leagueId: 'k1', name: '광주 FC', logo: '🟡' },
+                { id: 't-gangwon', leagueId: 'k1', name: '강원 FC', logo: '🏔️' },
+                { id: 't-daejeon', leagueId: 'k1', name: '대전 하나 시티즌', logo: '🟣' },
+                { id: 't-gimcheon', leagueId: 'k1', name: '김천 상무', logo: '🪖' },
+                { id: 't-anyang', leagueId: 'k1', name: 'FC 안양', logo: '💜' },
+                { id: 't-jeju', leagueId: 'k1', name: '제주 유나이티드', logo: '🍊' },
+                { id: 't-incheon', leagueId: 'k1', name: '인천 유나이티드', logo: '⚓' },
+                { id: 't-bucheon', leagueId: 'k1', name: '부천 FC 1995', logo: '🔴⚫' },
+                // EPL Teams
+                { id: 't-mancity', leagueId: 'epl', name: '맨체스터 시티', logo: '🩵' },
+                { id: 't-arsenal', leagueId: 'epl', name: '아스날', logo: '🔴' },
+                { id: 't-liverpool', leagueId: 'epl', name: '리버풀', logo: '❤️' },
+                { id: 't-chelsea', leagueId: 'epl', name: '첼시', logo: '🔵' },
+                { id: 't-tottenham', leagueId: 'epl', name: '토트넘', logo: '⚪' },
+                // La Liga Teams
+                { id: 't-real', leagueId: 'laliga', name: '레알 마드리드', logo: '👑' },
+                { id: 't-barca', leagueId: 'laliga', name: 'FC 바르셀로나', logo: '🔵🔴' },
+                { id: 't-atletico', leagueId: 'laliga', name: '아틀레티코 마드리드', logo: '🛡️' },
+                // Bundesliga Teams
+                { id: 't-bayern', leagueId: 'bundesliga', name: '바이에른 뮌헨', logo: '🔴⚪' },
+                { id: 't-leverkusen', leagueId: 'bundesliga', name: '바이어 레버쿠젠', logo: '🦁' },
+                { id: 't-dortmund', leagueId: 'bundesliga', name: '도르트문트', logo: '🟡⚫' },
+                // Serie A Teams
+                { id: 't-inter', leagueId: 'seriea', name: '인터 밀란', logo: '🖤💙' },
+                { id: 't-juventus', leagueId: 'seriea', name: '유벤투스', logo: '🦓' },
+                { id: 't-milan', leagueId: 'seriea', name: 'AC 밀란', logo: '🔴⚫' },
+                // Ligue 1 Teams
+                { id: 't-psg', leagueId: 'ligue1', name: '파리 생제르맹', logo: '🗼' },
+                { id: 't-monaco', leagueId: 'ligue1', name: 'AS 모나코', logo: '🇲🇨' },
+                { id: 't-marseille', leagueId: 'ligue1', name: '마르세유', logo: '🩵' },
+                // J1 League Teams
+                { id: 't-vissel', leagueId: 'j1', name: '비셀 고베', logo: '🐮' },
+                { id: 't-marinos', leagueId: 'j1', name: '요코하마 F. 마리노스', logo: '⚓' },
+                { id: 't-kawasaki', leagueId: 'j1', name: '가와사키 프론탈레', logo: '🐬' },
+                // MLS Teams
+                { id: 't-miami', leagueId: 'mls', name: '인터 마이애미', logo: '🦩' },
+                { id: 't-lafc', leagueId: 'mls', name: 'LAFC', logo: '👑🖤' },
+                { id: 't-galaxy', leagueId: 'mls', name: 'LA 갤럭시', logo: '🌌' },
+                // UCL Teams (Super Clubs in Champions League)
+                { id: 't-ucl-real', leagueId: 'ucl', name: '레알 마드리드', logo: '👑' },
+                { id: 't-ucl-mancity', leagueId: 'ucl', name: '맨체스터 시티', logo: '🩵' },
+                { id: 't-ucl-bayern', leagueId: 'ucl', name: '바이에른 뮌헨', logo: '🔴⚪' },
+                { id: 't-ucl-psg', leagueId: 'ucl', name: '파리 생제르맹', logo: '🗼' },
+                { id: 't-ucl-inter', leagueId: 'ucl', name: '인터 밀란', logo: '🖤💙' },
+                { id: 't-ucl-barca', leagueId: 'ucl', name: 'FC 바르셀로나', logo: '🔵🔴' },
+                // Eredivisie Teams
+                { id: 't-ajax', leagueId: 'eredivisie', name: '아약스', logo: '❌❌❌' },
+                { id: 't-psv', leagueId: 'eredivisie', name: 'PSV 에인트호번', logo: '🔴⚪' },
+                { id: 't-feyenoord', leagueId: 'eredivisie', name: '페예노르트', logo: '⚪🔴' },
+                // Saudi Pro League Teams
+                { id: 't-alhilal', leagueId: 'saudi', name: '알 힐랄', logo: '🔵🦅' },
+                { id: 't-alnassr', leagueId: 'saudi', name: '알 나스르', logo: '🟡🔵' },
+                { id: 't-alittihad', leagueId: 'saudi', name: '알 이티하드', logo: '🟡🖤🐯' },
+                { id: 't-alahli', leagueId: 'saudi', name: '알 아흘리', logo: '🟢⚪' },
+                // Brasileirao Teams
+                { id: 't-palmeiras', leagueId: 'brasileirao', name: '파우메이라스', logo: '🟢🐷' },
+                { id: 't-flamengo', leagueId: 'brasileirao', name: '플라멩구', logo: '🔴⚫🦅' },
+                { id: 't-saopaulo', leagueId: 'brasileirao', name: '상파울루 FC', logo: '🔴⚪⚫' }
+            ],
+            matches: [
+                // K1 Matches
+                { id: 'm-k1-1', leagueId: 'k1', homeTeamId: 't-incheon', awayTeamId: 't-seoul', homeScore: 1, awayScore: 2, status: 'FT', date: '2026-02-28', round: '1라운드' },
+                { id: 'm-k1-2', leagueId: 'k1', homeTeamId: 't-ulsan', awayTeamId: 't-gangwon', homeScore: 2, awayScore: 1, status: 'FT', date: '2026-02-28', round: '1라운드' },
+                { id: 'm-k1-3', leagueId: 'k1', homeTeamId: 't-gimcheon', awayTeamId: 't-pohang', homeScore: 1, awayScore: 1, status: 'FT', date: '2026-02-28', round: '1라운드' },
+                { id: 'm-k1-4', leagueId: 'k1', homeTeamId: 't-jeonbuk', awayTeamId: 't-bucheon', homeScore: 3, awayScore: 0, status: 'FT', date: '2026-03-01', round: '1라운드' },
+                { id: 'm-k1-5', leagueId: 'k1', homeTeamId: 't-jeju', awayTeamId: 't-gwangju', homeScore: 2, awayScore: 1, status: 'FT', date: '2026-03-01', round: '1라운드' },
+                { id: 'm-k1-6', leagueId: 'k1', homeTeamId: 't-daejeon', awayTeamId: 't-anyang', homeScore: 2, awayScore: 2, status: 'FT', date: '2026-03-02', round: '1라운드' },
+                // 2라운드
+                { id: 'm-k1-7', leagueId: 'k1', homeTeamId: 't-seoul', awayTeamId: 't-ulsan', homeScore: 1, awayScore: 0, status: 'FT', date: '2026-03-07', round: '2라운드' },
+                { id: 'm-k1-8', leagueId: 'k1', homeTeamId: 't-gangwon', awayTeamId: 't-jeonbuk', homeScore: 2, awayScore: 2, status: 'FT', date: '2026-03-07', round: '2라운드' },
+                { id: 'm-k1-9', leagueId: 'k1', homeTeamId: 't-bucheon', awayTeamId: 't-daejeon', homeScore: 0, awayScore: 1, status: 'FT', date: '2026-03-08', round: '2라운드' },
+                { id: 'm-k1-10', leagueId: 'k1', homeTeamId: 't-pohang', awayTeamId: 't-jeju', homeScore: 3, awayScore: 1, status: 'FT', date: '2026-03-08', round: '2라운드' },
+                { id: 'm-k1-11', leagueId: 'k1', homeTeamId: 't-gwangju', awayTeamId: 't-anyang', homeScore: 0, awayScore: 1, status: 'FT', date: '2026-03-09', round: '2라운드' },
+                { id: 'm-k1-12', leagueId: 'k1', homeTeamId: 't-incheon', awayTeamId: 't-gimcheon', homeScore: 1, awayScore: 2, status: 'FT', date: '2026-03-09', round: '2라운드' },
+                // 예정 매치 (K리그 시뮬레이션용 예시 일정들)
+                { id: 'm-k1-13', leagueId: 'k1', homeTeamId: 't-jeonbuk', awayTeamId: 't-ulsan', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-04-04', round: '쿠플픽 빅매치' },
+                { id: 'm-k1-14', leagueId: 'k1', homeTeamId: 't-gangwon', awayTeamId: 't-seoul', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-04-25', round: '춘천 혈전' },
+                { id: 'm-k1-15', leagueId: 'k1', homeTeamId: 't-seoul', awayTeamId: 't-anyang', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-05-05', round: '서울-안양 라이벌전' },
+                // EPL Matches
+                { id: 'm-ep-1', leagueId: 'epl', homeTeamId: 't-mancity', awayTeamId: 't-arsenal', homeScore: 2, awayScore: 2, status: 'FT', date: '2026-04-10', round: '28라운드' },
+                { id: 'm-ep-2', leagueId: 'epl', homeTeamId: 't-liverpool', awayTeamId: 't-chelsea', homeScore: 3, awayScore: 1, status: 'FT', date: '2026-04-12', round: '28라운드' },
+                { id: 'm-ep-3', leagueId: 'epl', homeTeamId: 't-tottenham', awayTeamId: 't-mancity', homeScore: 1, awayScore: 2, status: 'FT', date: '2026-04-19', round: '29라운드' },
+                { id: 'm-ep-4', leagueId: 'epl', homeTeamId: 't-arsenal', awayTeamId: 't-liverpool', homeScore: 0, awayScore: 1, status: 'FT', date: '2026-04-20', round: '29라운드' },
+                { id: 'm-ep-5', leagueId: 'epl', homeTeamId: 't-chelsea', awayTeamId: 't-tottenham', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-06-25', round: '런던 더비' },
+                { id: 'm-ep-6', leagueId: 'epl', homeTeamId: 't-tottenham', awayTeamId: 't-arsenal', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-07-02', round: '북런던 더비' },
+                { id: 'm-ep-7', leagueId: 'epl', homeTeamId: 't-mancity', awayTeamId: 't-liverpool', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-07-10', round: '우승 타이틀 매치' },
+                // La Liga Matches
+                { id: 'm-ll-1', leagueId: 'laliga', homeTeamId: 't-real', awayTeamId: 't-barca', homeScore: 3, awayScore: 2, status: 'FT', date: '2026-05-02', round: '엘 클라시코' },
+                { id: 'm-ll-2', leagueId: 'laliga', homeTeamId: 't-atletico', awayTeamId: 't-real', homeScore: 1, awayScore: 1, status: 'FT', date: '2026-05-09', round: '마드리드 더비' },
+                { id: 'm-ll-3', leagueId: 'laliga', homeTeamId: 't-barca', awayTeamId: 't-atletico', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-06-30', round: '32라운드' },
+                // UCL Matches (Champions League)
+                { id: 'm-ucl-1', leagueId: 'ucl', homeTeamId: 't-ucl-real', awayTeamId: 't-ucl-mancity', homeScore: 3, awayScore: 3, status: 'FT', date: '2026-04-15', round: '8강 1차전' },
+                { id: 'm-ucl-2', leagueId: 'ucl', homeTeamId: 't-ucl-bayern', awayTeamId: 't-ucl-psg', homeScore: 2, awayScore: 1, status: 'FT', date: '2026-04-16', round: '8강 1차전' },
+                { id: 'm-ucl-3', leagueId: 'ucl', homeTeamId: 't-ucl-inter', awayTeamId: 't-ucl-barca', homeScore: 1, awayScore: 0, status: 'FT', date: '2026-04-22', round: '8강 1차전' },
+                { id: 'm-ucl-4', leagueId: 'ucl', homeTeamId: 't-ucl-mancity', awayTeamId: 't-ucl-real', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-06-10', round: 'UCL 결승전' },
+                { id: 'm-ucl-5', leagueId: 'ucl', homeTeamId: 't-ucl-psg', awayTeamId: 't-ucl-bayern', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-06-18', round: '준결승 빅매치' },
+                // Saudi Pro League Matches
+                { id: 'm-saudi-1', leagueId: 'saudi', homeTeamId: 't-alhilal', awayTeamId: 't-alnassr', homeScore: 3, awayScore: 2, status: 'FT', date: '2026-05-10', round: '리야드 더비' },
+                { id: 'm-saudi-2', leagueId: 'saudi', homeTeamId: 't-alittihad', awayTeamId: 't-alahli', homeScore: 1, awayScore: 1, status: 'FT', date: '2026-05-14', round: '제다 더비' },
+                { id: 'm-saudi-3', leagueId: 'saudi', homeTeamId: 't-alnassr', awayTeamId: 't-alittihad', homeScore: 0, awayScore: 0, status: 'SCH', date: '2026-06-25', round: '29라운드' }
+            ],
+            activeCountryId: 'kr',
+            activeLeagueId: 'k1',
+            activeTab: 'standings',
+            matchFilter: 'ALL',
+            // Active Simulation tracking
+            currentSim: null
+        };
+
+        // --- 2. Initial Setup and Local Storage Sync ---
+        window.onload = function() {
+            const storedState = localStorage.getItem('global_soccer_score_state_v2');
+            if (storedState) {
+                try {
+                    state = JSON.parse(storedState);
+                    if (!state.countries.find(c => c.id === state.activeCountryId)) {
+                        state.activeCountryId = state.countries[0]?.id || '';
+                    }
+                    if (!state.leagues.find(l => l.id === state.activeLeagueId)) {
+                        state.activeLeagueId = state.leagues.filter(l => l.countryId === state.activeCountryId)[0]?.id || '';
+                    }
+                    state.currentSim = null; // Clear state of simulation on load
+                } catch(e) {
+                    console.error("Local data corrupted, utilizing default state.");
+                }
+            }
+            
+            renderAll();
+        };
+
+        function saveToLocalStorage() {
+            localStorage.setItem('global_soccer_score_state_v2', JSON.stringify(state));
+        }
+
+        // Custom Toast overlay
+        function showToast(message, icon = '✨', type = 'success') {
+            const toast = document.getElementById('toastMessage');
+            const tText = document.getElementById('toastText');
+            const tIcon = document.getElementById('toastIcon');
+            
+            tText.innerText = message;
+            tIcon.innerText = icon;
+            
+            if (type === 'error') {
+                toast.classList.remove('bg-emerald-600', 'border-emerald-500');
+                toast.classList.add('bg-rose-600', 'border-rose-500');
+            } else {
+                toast.classList.remove('bg-rose-600', 'border-rose-500');
+                toast.classList.add('bg-emerald-600', 'border-emerald-500');
+            }
+            
+            toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        // --- 3. Dynamic Rendering Utilities ---
+        function renderAll() {
+            renderCountries();
+            renderLeagues();
+            renderHeader();
+            renderActiveTabContent();
+            populateFormOptions();
+        }
+
+        function renderCountries() {
+            const container = document.getElementById('countryList');
+            container.innerHTML = '';
+            
+            state.countries.forEach(country => {
+                const isActive = state.activeCountryId === country.id;
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-3 py-2.5 rounded-lg flex items-center justify-between transition text-sm ${isActive ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 font-bold' : 'text-slate-300 hover:bg-slate-850 hover:text-white'}`;
+                btn.onclick = () => selectCountry(country.id);
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-base">${country.flag}</span>
+                        <span>${country.name}</span>
+                    </div>
+                    ${isActive ? '<span class="text-xs">🟢</span>' : ''}
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderLeagues() {
+            const container = document.getElementById('leagueList');
+            container.innerHTML = '';
+            
+            const countryLeagues = state.leagues.filter(l => l.countryId === state.activeCountryId);
+            
+            if (countryLeagues.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">등록된 리그가 없습니다.</p>`;
+                return;
+            }
+            
+            countryLeagues.forEach(league => {
+                const isActive = state.activeLeagueId === league.id;
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition ${isActive ? 'bg-slate-800 text-emerald-400 font-semibold' : 'text-slate-400 hover:bg-slate-850 hover:text-slate-200'}`;
+                btn.onclick = () => selectLeague(league.id);
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2 truncate">
+                        <span>🏆</span>
+                        <span class="truncate">${league.name}</span>
+                    </div>
+                    <span class="px-1.5 py-0.5 bg-slate-950 text-[10px] rounded text-slate-500 font-mono">${getMatchCountForLeague(league.id)}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function getMatchCountForLeague(leagueId) {
+            return state.matches.filter(m => m.leagueId === leagueId).length;
+        }
+
+        function renderHeader() {
+            const country = state.countries.find(c => c.id === state.activeCountryId);
+            const league = state.leagues.find(l => l.id === state.activeLeagueId);
+            
+            if (!country) return;
+            
+            document.getElementById('headerCountryFlag').innerText = country.flag;
+            document.getElementById('headerCountryName').innerText = country.name;
+            
+            if (league) {
+                document.getElementById('headerLeagueName').innerText = league.name;
+                const teamsInLeague = state.teams.filter(t => t.leagueId === league.id).length;
+                const matchesInLeague = state.matches.filter(m => m.leagueId === league.id).length;
+                document.getElementById('leagueTeamCount').innerText = `팀 ${teamsInLeague}개`;
+                document.getElementById('leagueMatchCount').innerText = `경기 ${matchesInLeague}개`;
+            } else {
+                document.getElementById('headerLeagueName').innerText = "리그를 먼저 선택하거나 추가해 주세요.";
+                document.getElementById('leagueTeamCount').innerText = "팀 0개";
+                document.getElementById('leagueMatchCount').innerText = "경기 0개";
+            }
+        }
+
+        // --- 4. Standing Calculation Algorithms ---
+        function calculateStandings(leagueId) {
+            const leagueTeams = state.teams.filter(t => t.leagueId === leagueId);
+            const leagueMatches = state.matches.filter(m => m.leagueId === leagueId && m.status === 'FT');
+            
+            const standings = {};
+            leagueTeams.forEach(t => {
+                standings[t.id] = {
+                    id: t.id,
+                    name: t.name,
+                    logo: t.logo,
+                    played: 0,
+                    pts: 0,
+                    win: 0,
+                    draw: 0,
+                    loss: 0,
+                    gf: 0, // Goals For
+                    ga: 0, // Goals Against
+                    gd: 0  // Goal Difference
+                };
+            });
+
+            leagueMatches.forEach(match => {
+                const home = standings[match.homeTeamId];
+                const away = standings[match.awayTeamId];
+
+                if (!home || !away) return;
+
+                home.played++;
+                away.played++;
+                
+                home.gf += match.homeScore;
+                home.ga += match.awayScore;
+                
+                away.gf += match.awayScore;
+                away.ga += match.homeScore;
+
+                if (match.homeScore > match.awayScore) {
+                    home.win++;
+                    home.pts += 3;
+                    away.loss++;
+                } else if (match.homeScore < match.awayScore) {
+                    away.win++;
+                    away.pts += 3;
+                    home.loss++;
+                } else {
+                    home.draw++;
+                    home.pts += 1;
+                    away.draw++;
+                    away.pts += 1;
+                }
+                
+                home.gd = home.gf - home.ga;
+                away.gd = away.gf - away.ga;
+            });
+
+            // Sort: 1. Points, 2. GD, 3. Goals For
+            return Object.values(standings).sort((a, b) => {
+                if (b.pts !== a.pts) return b.pts - a.pts;
+                if (b.gd !== a.gd) return b.gd - a.gd;
+                return b.gf - a.gf;
+            });
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            
+            ['standings', 'matches', 'teams'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    el.classList.add('border-emerald-500', 'text-emerald-400');
+                    el.classList.remove('border-transparent', 'text-slate-400');
+                } else {
+                    el.classList.remove('border-emerald-500', 'text-emerald-400');
+                    el.classList.add('border-transparent', 'text-slate-400');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+
+            renderActiveTabContent();
+        }
+
+        function renderActiveTabContent() {
+            if (!state.activeLeagueId) {
+                document.getElementById('standingTableBody').innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-500">생성된 대회 또는 선택된 리그가 없습니다.</td></tr>`;
+                document.getElementById('matchesListContainer').innerHTML = `<p class="col-span-2 text-slate-500 text-center py-8">대회를 먼저 선택해 주세요.</p>`;
+                document.getElementById('teamGridContainer').innerHTML = `<p class="col-span-4 text-slate-500 text-center py-8">대회를 먼저 선택해 주세요.</p>`;
+                return;
+            }
+
+            if (state.activeTab === 'standings') {
+                renderStandings();
+            } else if (state.activeTab === 'matches') {
+                renderMatches();
+            } else if (state.activeTab === 'teams') {
+                renderTeams();
+            }
+        }
+
+        // --- 5. Render Standings Table ---
+        function renderStandings() {
+            const tableBody = document.getElementById('standingTableBody');
+            const sortedData = calculateStandings(state.activeLeagueId);
+
+            if (sortedData.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="py-12 text-center text-slate-500">
+                            <span class="block text-2xl mb-1">🛡️</span>
+                            이 리그에 등록된 팀이 아직 없습니다. <br>
+                            우측 상단 '팀 추가'를 통해 팀을 소속시켜주세요.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = sortedData.map((team, index) => {
+                let rankStyle = "text-slate-400";
+                if (index === 0) rankStyle = "bg-yellow-500 text-slate-950 font-bold px-2 py-0.5 rounded-full text-xs";
+                else if (index === 1) rankStyle = "bg-slate-300 text-slate-950 font-bold px-2 py-0.5 rounded-full text-xs";
+                else if (index === 2) rankStyle = "bg-amber-700 text-white font-bold px-2 py-0.5 rounded-full text-xs";
+
+                return `
+                    <tr class="hover:bg-slate-850/40 transition">
+                        <td class="py-3 px-4 text-center">
+                            <span class="${rankStyle}">${index + 1}</span>
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-200">
+                            <span class="inline-block mr-2">${team.logo || '⚽'}</span>
+                            <span>${team.name}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-400">${team.played}</td>
+                        <td class="py-3 px-4 text-center font-mono text-emerald-400 font-bold bg-emerald-500/5">${team.pts}</td>
+                        <td class="py-3 px-4 text-center font-mono">${team.win}</td>
+                        <td class="py-3 px-4 text-center font-mono">${team.draw}</td>
+                        <td class="py-3 px-4 text-center font-mono">${team.loss}</td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-400">${team.gf}</td>
+                        <td class="py-3 px-4 text-center font-mono text-slate-400">${team.ga}</td>
+                        <td class="py-3 px-4 text-center font-mono font-semibold ${team.gd > 0 ? 'text-blue-400' : team.gd < 0 ? 'text-rose-400' : 'text-slate-400'}">
+                            ${team.gd > 0 ? '+' + team.gd : team.gd}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // --- 6. Render Matches (Filtering & Match List Rendering) ---
+        function filterMatches(type) {
+            state.matchFilter = type;
+            document.querySelectorAll('.match-filter-btn').forEach(btn => {
+                btn.className = "match-filter-btn px-3 py-1 bg-slate-900 text-slate-400 text-xs rounded-lg hover:bg-slate-850 border border-slate-800/50";
+            });
+            
+            event.target.className = "match-filter-btn px-3 py-1 bg-slate-850 text-xs rounded-lg text-emerald-400 font-semibold border border-slate-850";
+            renderMatches();
+        }
+
+        function renderMatches() {
+            const container = document.getElementById('matchesListContainer');
+            let leagueMatches = state.matches.filter(m => m.leagueId === state.activeLeagueId);
+            
+            if (state.matchFilter === 'FT') {
+                leagueMatches = leagueMatches.filter(m => m.status === 'FT');
+            } else if (state.matchFilter === 'SCH') {
+                leagueMatches = leagueMatches.filter(m => m.status === 'SCH');
+            }
+
+            if (leagueMatches.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-2 text-center py-12 bg-slate-900/40 rounded-xl border border-slate-800/80">
+                        <span class="block text-2xl mb-2">📅</span>
+                        <p class="text-slate-500 text-sm">해당하는 조건의 경기 일정이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = leagueMatches.map(match => {
+                const home = state.teams.find(t => t.id === match.homeTeamId);
+                const away = state.teams.find(t => t.id === match.awayTeamId);
+
+                if (!home || !away) return '';
+
+                const isFT = match.status === 'FT';
+
+                return `
+                    <div class="bg-slate-900 border border-slate-800/80 hover:border-slate-700/80 rounded-xl p-4 transition flex flex-col justify-between relative overflow-hidden group">
+                        
+                        <!-- Upper Banner -->
+                        <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono mb-3">
+                            <span class="px-2 py-0.5 bg-slate-950 rounded text-slate-400">${match.round || '리그 경기'}</span>
+                            <span>${match.date || '일정 미정'}</span>
+                        </div>
+
+                        <!-- Match Board -->
+                        <div class="grid grid-cols-11 items-center justify-center my-2 gap-1">
+                            <!-- Home -->
+                            <div class="col-span-4 text-right flex flex-col items-end pr-2">
+                                <span class="text-xl mb-1">${home.logo || '⚽'}</span>
+                                <span class="text-xs sm:text-sm font-bold text-slate-200 truncate max-w-full">${home.name}</span>
+                            </div>
+                            
+                            <!-- Score Panel -->
+                            <div class="col-span-3 text-center bg-slate-950/80 rounded-lg py-1.5 px-2 flex flex-col items-center justify-center border border-slate-800">
+                                ${isFT ? `
+                                    <div class="text-lg font-black tracking-wider text-emerald-400">
+                                        ${match.homeScore} : ${match.awayScore}
+                                    </div>
+                                    <span class="text-[9px] bg-emerald-500/10 text-emerald-500 px-1.5 py-0.2 rounded mt-0.5 font-semibold">종료</span>
+                                ` : `
+                                    <div class="text-xs font-black text-slate-500 mb-0.5">VS</div>
+                                    <button onclick="startLiveSimulation('${match.id}')" class="text-[9px] bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-1.5 py-0.5 rounded transition">
+                                        ⚡ 시뮬레이션
+                                    </button>
+                                `}
+                            </div>
+
+                            <!-- Away -->
+                            <div class="col-span-4 text-left flex flex-col items-start pl-2">
+                                <span class="text-xl mb-1">${away.logo || '⚽'}</span>
+                                <span class="text-xs sm:text-sm font-bold text-slate-200 truncate max-w-full">${away.name}</span>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions Overlay (Delete Match) -->
+                        <div class="absolute right-2 top-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                            <button onclick="deleteMatch('${match.id}')" class="p-1 bg-slate-950 hover:bg-rose-900 text-slate-400 hover:text-rose-200 rounded text-[10px] border border-slate-800" title="기록 삭제">
+                                🗑️ 삭제
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Teams Grid
+        function renderTeams() {
+            const container = document.getElementById('teamGridContainer');
+            const leagueTeams = state.teams.filter(t => t.leagueId === state.activeLeagueId);
+
+            if (leagueTeams.length === 0) {
+                container.innerHTML = `<p class="col-span-4 text-center py-6 text-xs text-slate-500">등록된 팀이 없습니다.</p>`;
+                return;
+            }
+
+            container.innerHTML = leagueTeams.map(team => `
+                <div class="bg-slate-950 border border-slate-800 hover:border-slate-700 p-4 rounded-xl text-center relative group transition">
+                    <span class="block text-3xl mb-2">${team.logo || '⚽'}</span>
+                    <h4 class="text-sm font-bold text-slate-200 truncate">${team.name}</h4>
+                    <span class="text-[10px] text-slate-500 block mt-1">ID: ${team.id.replace('t-', '')}</span>
+                    
+                    <button onclick="deleteTeam('${team.id}')" class="absolute -top-1 -right-1 hidden group-hover:block bg-rose-600 hover:bg-rose-500 text-white p-1 rounded-full text-[9px] shadow-lg">
+                        ❌
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- 7. Live Match Simulator core engine ---
+        function startLiveSimulation(matchId) {
+            const match = state.matches.find(m => m.id === matchId);
+            if (!match) return;
+
+            const homeTeam = state.teams.find(t => t.id === match.homeTeamId);
+            const awayTeam = state.teams.find(t => t.id === match.awayTeamId);
+            if (!homeTeam || !awayTeam) return;
+
+            // Open Modal
+            openModal('simulationModal');
+
+            // Reset simulator layout components
+            document.getElementById('simHomeLogo').innerText = homeTeam.logo || '⚽';
+            document.getElementById('simHomeName').innerText = homeTeam.name;
+            document.getElementById('simAwayLogo').innerText = awayTeam.logo || '⚽';
+            document.getElementById('simAwayName').innerText = awayTeam.name;
+            document.getElementById('simScore').innerText = "0 : 0";
+            document.getElementById('simProgressBar').style.width = "0%";
+            document.getElementById('simTimer').innerText = "00'";
+
+            const feed = document.getElementById('simCommentaryFeed');
+            feed.innerHTML = `<div class="text-emerald-400 font-bold">📢 경기 개시! 주심의 휘슬소리와 함께 매치가 시작됩니다.</div>`;
+
+            // Prepare buttons
+            document.getElementById('simCloseBtn').classList.add('hidden');
+            document.getElementById('simApplyBtn').classList.add('hidden');
+
+            // Set up state for current active simulation run
+            state.currentSim = {
+                matchId: match.id,
+                homeTeam,
+                awayTeam,
+                homeScore: 0,
+                awayScore: 0,
+                minute: 0,
+                intervalId: null
+            };
+
+            // Dynamic commentaries template
+            const matchEvents = [
+                { text: "선수들의 적극적인 중원 몸싸움이 펼쳐지고 있습니다.", type: "normal" },
+                { text: "날카로운 스루패스가 연결되었으나 오프사이드 깃발이 올라갑니다.", type: "normal" },
+                { text: "골키퍼의 눈부신 정면 선방! 위기를 탈출합니다.", type: "save" },
+                { text: "태클이 거칠어집니다. 주심이 구두 경고를 주는군요.", type: "normal" },
+                { text: "코너킥 기회에서 골대를 아슬아슬하게 빗나가는 헤더 슛!", type: "normal" },
+                { text: "측면 크로스가 너무 길어 반대편 라인 밖으로 벗어납니다.", type: "normal" },
+                { text: "강력한 중거리 슛! 골대를 강타합니다! 모두가 아쉬워하네요.", type: "danger" }
+            ];
+
+            const goalEvents = [
+                { text: "⚽ 골!!! 그림 같은 환상적인 중거리 원더골이 터집니다!", side: "home" },
+                { text: "⚽ 골!!! 코너킥 공중볼 다툼 끝에 극적인 헤더골 성공!", side: "away" },
+                { text: "⚽ 골!!! 상대 진영에서 침착한 1:1 상황을 깔끔하게 마무리 짓습니다!", side: "home" },
+                { text: "⚽ 골!!! 수비 실책을 낚아채 역습 골로 연결합니다!", side: "away" },
+                { text: "⚽ 골!!! 페널티 킥을 성공시키며 골망을 가릅니다!", side: "both" }
+            ];
+
+            const cardEvents = [
+                { text: "🟨 거친 가로채기로 주심에게 옐로카드를 받습니다.", type: "card" },
+                { text: "🟨 무리한 백태클! 명백한 경고 조치입니다.", type: "card" }
+            ];
+
+            // Simulation step logic
+            state.currentSim.intervalId = setInterval(() => {
+                if (!state.currentSim) return;
+
+                state.currentSim.minute += 3; // Fast forward 3 mins per tick
+                const currentMin = state.currentSim.minute;
+
+                // Update UI ProgressBar & Timer
+                document.getElementById('simTimer').innerText = `${currentMin}'`;
+                document.getElementById('simProgressBar').style.width = `${(currentMin / 90) * 100}%`;
+
+                // Handle special minute triggers
+                if (currentMin === 45) {
+                    appendCommentary(feed, "⏸️ 전반전이 종료되었습니다. 양 팀 하프타임 전술 전열을 재정비합니다.");
+                } else if (currentMin === 48) {
+                    appendCommentary(feed, "▶️ 후반전이 시작됩니다. 승리를 결정지을 45분이 남았습니다.");
+                } else if (currentMin >= 90) {
+                    // Simulation finished
+                    clearInterval(state.currentSim.intervalId);
+                    appendCommentary(feed, `🏁 삐- 경기 종료! 최종스코어 ${state.currentSim.homeScore} : ${state.currentSim.awayScore}로 승부가 결정되었습니다.`);
+                    
+                    document.getElementById('simScore').innerText = `${state.currentSim.homeScore} : ${state.currentSim.awayScore}`;
+                    document.getElementById('simTimer').innerText = "FT";
+                    document.getElementById('simProgressBar').style.width = "100%";
+
+                    // Show apply actions
+                    document.getElementById('simCloseBtn').classList.remove('hidden');
+                    document.getElementById('simApplyBtn').classList.remove('hidden');
+                    return;
+                } else {
+                    // Random Event trigger
+                    const rand = Math.random();
+                    if (rand < 0.22) { // 22% Chance for Goal
+                        const goalRand = Math.random();
+                        let scoringTeam = "";
+                        let scorerText = "";
+
+                        if (goalRand < 0.45) {
+                            state.currentSim.homeScore++;
+                            scoringTeam = state.currentSim.homeTeam.name;
+                            scorerText = goalEvents[Math.floor(Math.random() * goalEvents.length)].text.replace("⚽ 골!!!", `⚽ [골!] ${scoringTeam}`);
+                        } else {
+                            state.currentSim.awayScore++;
+                            scoringTeam = state.currentSim.awayTeam.name;
+                            scorerText = goalEvents[Math.floor(Math.random() * goalEvents.length)].text.replace("⚽ 골!!!", `⚽ [골!] ${scoringTeam}`);
+                        }
+
+                        document.getElementById('simScore').innerText = `${state.currentSim.homeScore} : ${state.currentSim.awayScore}`;
+                        appendCommentary(feed, `${currentMin}' - ${scorerText}`, "text-yellow-400 font-bold");
+                    } else if (rand >= 0.22 && rand < 0.35) { // Card Event
+                        const teamName = Math.random() < 0.5 ? state.currentSim.homeTeam.name : state.currentSim.awayTeam.name;
+                        const cardText = cardEvents[Math.floor(Math.random() * cardEvents.length)].text;
+                        appendCommentary(feed, `${currentMin}' - [경고] ${teamName} 선수, ${cardText}`, "text-orange-400");
+                    } else if (rand >= 0.75) { // Normal Match Incident
+                        const genericText = matchEvents[Math.floor(Math.random() * matchEvents.length)].text;
+                        appendCommentary(feed, `${currentMin}' - ${genericText}`);
+                    }
+                }
+            }, 220); // 220ms per cycle
+        }
+
+        function appendCommentary(feedElement, text, textClass = "") {
+            const row = document.createElement('div');
+            row.className = textClass || 'text-slate-300';
+            row.innerText = text;
+            feedElement.appendChild(row);
+            feedElement.scrollTop = feedElement.scrollHeight; // auto scroll
+        }
+
+        function applySimulationResult() {
+            if (!state.currentSim) return;
+
+            const matchIndex = state.matches.findIndex(m => m.id === state.currentSim.matchId);
+            if (matchIndex > -1) {
+                // Update Scheduled match to finished with scores
+                state.matches[matchIndex].homeScore = state.currentSim.homeScore;
+                state.matches[matchIndex].awayScore = state.currentSim.awayScore;
+                state.matches[matchIndex].status = 'FT';
+
+                saveToLocalStorage();
+                renderAll();
+                closeModal('simulationModal');
+                showToast("가상 경기 시뮬레이션 결과가 연동 순위표에 완벽 반영되었습니다!", "⚡");
+            }
+            state.currentSim = null;
+        }
+
+        // --- 8. Form submissions and validations ---
+        function populateFormOptions() {
+            const cSelect = document.getElementById('leagueCountrySelect');
+            cSelect.innerHTML = state.countries.map(c => `<option value="${c.id}">${c.flag} ${c.name}</option>`).join('');
+
+            const tSelect = document.getElementById('teamLeagueSelect');
+            tSelect.innerHTML = state.leagues.map(l => {
+                const c = state.countries.find(country => country.id === l.countryId);
+                return `<option value="${l.id}">${c ? c.flag : ''} ${l.name}</option>`;
+            }).join('');
+
+            const mSelect = document.getElementById('matchLeagueSelect');
+            mSelect.innerHTML = state.leagues.map(l => {
+                const c = state.countries.find(country => country.id === l.countryId);
+                return `<option value="${l.id}" ${l.id === state.activeLeagueId ? 'selected' : ''}>${c ? c.flag : ''} ${l.name}</option>`;
+            }).join('');
+
+            loadMatchTeams();
+        }
+
+        function loadMatchTeams() {
+            const selectedLeagueId = document.getElementById('matchLeagueSelect').value;
+            const homeSelect = document.getElementById('matchHomeTeamSelect');
+            const awaySelect = document.getElementById('matchAwayTeamSelect');
+
+            const leagueTeams = state.teams.filter(t => t.leagueId === selectedLeagueId);
+
+            if (leagueTeams.length === 0) {
+                homeSelect.innerHTML = `<option value="">등록된 팀 없음</option>`;
+                awaySelect.innerHTML = `<option value="">등록된 팀 없음</option>`;
+                return;
+            }
+
+            const optionsHTML = leagueTeams.map(t => `<option value="${t.id}">${t.logo || '⚽'} ${t.name}</option>`).join('');
+            homeSelect.innerHTML = `<option value="">홈 팀 선택</option>` + optionsHTML;
+            awaySelect.innerHTML = `<option value="">원정 팀 선택</option>` + optionsHTML;
+        }
+
+        function toggleScoreInputs() {
+            const status = document.getElementById('matchStatusSelect').value;
+            const hs = document.getElementById('matchHomeScore');
+            const as = document.getElementById('matchAwayScore');
+            
+            if (status === 'SCH') {
+                hs.disabled = true;
+                as.disabled = true;
+                hs.value = 0;
+                as.value = 0;
+                hs.classList.add('opacity-40');
+                as.classList.add('opacity-40');
+            } else {
+                hs.disabled = false;
+                as.disabled = false;
+                hs.classList.remove('opacity-40');
+                as.classList.remove('opacity-40');
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            if (modalId === 'matchModal') {
+                populateFormOptions();
+                document.getElementById('matchDate').value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            if (modalId === 'simulationModal' && state.currentSim && state.currentSim.intervalId) {
+                clearInterval(state.currentSim.intervalId);
+                state.currentSim = null;
+            }
+        }
+
+        // Submissions
+        function submitCountry() {
+            const name = document.getElementById('newCountryName').value.trim();
+            const flag = document.getElementById('newCountryFlag').value.trim() || '⚽';
+
+            if (!name) {
+                showToast("국가 이름을 입력해 주세요.", "⚠️", "error");
+                return;
+            }
+
+            const id = 'c-' + Date.now();
+            state.countries.push({ id, name, flag });
+            
+            state.activeCountryId = id;
+            state.activeLeagueId = '';
+            
+            saveToLocalStorage();
+            renderAll();
+            closeModal('countryModal');
+            showToast(`국가 '${name}' 등록 완료!`, '🏳️‍🌈');
+            
+            document.getElementById('newCountryName').value = '';
+            document.getElementById('newCountryFlag').value = '';
+        }
+
+        function submitLeague() {
+            const countryId = document.getElementById('leagueCountrySelect').value;
+            const name = document.getElementById('newLeagueName').value.trim();
+
+            if (!countryId) {
+                showToast("소속 국가를 선택해 주세요.", "⚠️", "error");
+                return;
+            }
+            if (!name) {
+                showToast("대회/리그명을 입력해 주세요.", "⚠️", "error");
+                return;
+            }
+
+            const id = 'l-' + Date.now();
+            state.leagues.push({ id, countryId, name });
+            
+            state.activeCountryId = countryId;
+            state.activeLeagueId = id;
+
+            saveToLocalStorage();
+            renderAll();
+            closeModal('leagueModal');
+            showToast(`리그 '${name}'가 추가되었습니다!`, '🏆');
+
+            document.getElementById('newLeagueName').value = '';
+        }
+
+        function submitTeam() {
+            const leagueId = document.getElementById('teamLeagueSelect').value;
+            const name = document.getElementById('newTeamName').value.trim();
+            const logo = document.getElementById('newTeamLogo').value.trim() || '⚽';
+
+            if (!leagueId) {
+                showToast("대상 리그를 선택해 주세요.", "⚠️", "error");
+                return;
+            }
+            if (!name) {
+                showToast("클럽명을 입력해 주세요.", "⚠️", "error");
+                return;
+            }
+
+            const isDuplicate = state.teams.some(t => t.leagueId === leagueId && t.name.toLowerCase() === name.toLowerCase());
+            if (isDuplicate) {
+                showToast("이미 리그에 등록되어 있는 팀명입니다.", "⚠️", "error");
+                return;
+            }
+
+            const id = 't-' + Date.now();
+            state.teams.push({ id, leagueId, name, logo });
+
+            state.activeLeagueId = leagueId;
+            const league = state.leagues.find(l => l.id === leagueId);
+            if (league) state.activeCountryId = league.countryId;
+
+            saveToLocalStorage();
+            renderAll();
+            closeModal('teamModal');
+            showToast(`새로운 팀 [${name}] 등록 완료!`, '🛡️');
+
+            document.getElementById('newTeamName').value = '';
+            document.getElementById('newTeamLogo').value = '';
+        }
+
+        function submitMatch() {
+            const leagueId = document.getElementById('matchLeagueSelect').value;
+            const status = document.getElementById('matchStatusSelect').value;
+            const homeId = document.getElementById('matchHomeTeamSelect').value;
+            const awayId = document.getElementById('matchAwayTeamSelect').value;
+            const hScore = parseInt(document.getElementById('matchHomeScore').value) || 0;
+            const aScore = parseInt(document.getElementById('matchAwayScore').value) || 0;
+            const mDate = document.getElementById('matchDate').value;
+            const mRound = document.getElementById('matchRound').value.trim() || '리그 매치';
+
+            if (!homeId || !awayId) {
+                showToast("양 팀을 반드시 선택해 주십시오.", "⚠️", "error");
+                return;
+            }
+            if (homeId === awayId) {
+                showToast("홈 팀과 원정 팀은 서로 달라야 합니다.", "⚠️", "error");
+                return;
+            }
+
+            const id = 'm-' + Date.now();
+            state.matches.push({
+                id,
+                leagueId,
+                homeTeamId: homeId,
+                awayTeamId: awayId,
+                homeScore: status === 'FT' ? hScore : null,
+                awayScore: status === 'FT' ? aScore : null,
+                status,
+                date: mDate,
+                round: mRound
+            });
+
+            state.activeLeagueId = leagueId;
+            const league = state.leagues.find(l => l.id === leagueId);
+            if (league) state.activeCountryId = league.countryId;
+
+            saveToLocalStorage();
+            renderAll();
+            closeModal('matchModal');
+            showToast("성공적으로 매치가 보드에 등록되었습니다!", "⚽");
+        }
+
+        // Deletions
+        function deleteMatch(matchId) {
+            const index = state.matches.findIndex(m => m.id === matchId);
+            if (index > -1) {
+                state.matches.splice(index, 1);
+                saveToLocalStorage();
+                renderAll();
+                showToast("경기가 정상 삭제되었습니다.", "🗑️");
+            }
+        }
+
+        function deleteTeam(teamId) {
+            const hasMatches = state.matches.some(m => m.homeTeamId === teamId || m.awayTeamId === teamId);
+            if (hasMatches) {
+                showToast("경기가 등록되어 있는 팀은 삭제할 수 없습니다. 관련 경기를 먼저 삭제하세요.", "⚠️", "error");
+                return;
+            }
+
+            const index = state.teams.findIndex(t => t.id === teamId);
+            if (index > -1) {
+                state.teams.splice(index, 1);
+                saveToLocalStorage();
+                renderAll();
+                showToast("팀이 삭제되었습니다.", "🛡️");
+            }
+        }
+
+        // Sidebar interactions
+        function selectCountry(countryId) {
+            state.activeCountryId = countryId;
+            const relatedLeagues = state.leagues.filter(l => l.countryId === countryId);
+            if (relatedLeagues.length > 0) {
+                state.activeLeagueId = relatedLeagues[0].id;
+            } else {
+                state.activeLeagueId = '';
+            }
+            renderAll();
+        }
+
+        function selectLeague(leagueId) {
+            state.activeLeagueId = leagueId;
+            renderAll();
+        }
+
+        function confirmReset() {
+            localStorage.removeItem('global_soccer_score_state_v2');
+            closeModal('resetModal');
+            showToast("기본 데이터로 전체 초기화되었습니다!", "🔄");
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
